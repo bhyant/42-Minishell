@@ -1,44 +1,66 @@
-# 42-Minishell
+*This project has been created as part of the 42 curriculum by [tbhuiyan/Taj Bhuiyan] & [asmati/Adel Smati].*
 
-Un shell Unix minimaliste développé en C, répliquant les fonctionnalités de base de bash.
+# Minishell
 
-## 📋 Description
+## Description
 
-Minishell est un projet de l'école 42 qui consiste à créer un interpréteur de commandes simple, capable d'exécuter des programmes, gérer les pipes, les redirections et les signaux.
+**Minishell** is a small interactive Unix shell written in C and inspired by `bash`. The goal of this project is to
+understand what happens between typing a command and seeing its output: parsing, process creation, file descriptors and
+signals.
 
-## ✨ Fonctionnalités
+It reads a line, checks its syntax, turns it into a list of commands, then runs them with `fork`, `execve`, `pipe` and
+`dup2`.
 
-### Commandes Built-in
-- `echo` avec option `-n`
-- `cd` avec chemins relatifs/absolus
-- `pwd`
-- `export`
-- `unset`
-- `env`
-- `exit`
+**Key Objectives:**
 
-### Opérateurs
-- **Pipes** : `|` - connecte la sortie d'une commande à l'entrée de la suivante
-- **Redirections** :
-  - `<` : redirection d'entrée
-  - `>` : redirection de sortie (écrasement)
-  - `>>` : redirection de sortie (ajout)
-  - `<<` : heredoc
+* Parse a command line by hand, without a parser generator.
+* Run programs and connect them through pipes and redirections.
+* Handle signals and exit codes the way `bash` does.
 
-### Gestion des Quotes
-- **Simple quotes** `'...'` : préserve le contenu littéral
-- **Double quotes** `"..."` : permet l'expansion de variables
+## Features
 
-### Variables d'environnement
-- Expansion des variables avec `$VAR`
-- Variable spéciale `$?` : code de retour de la dernière commande
+### Commands & Operators
 
-### Signaux
-- `Ctrl-C` : interrompt la commande en cours
-- `Ctrl-D` : quitte le shell
-- `Ctrl-\` : ne fait rien (comme bash)
+* **Program execution:** Looks up commands in `PATH`, and accepts absolute or relative paths.
+* **Pipes:** Chains any number of commands with `|`.
+* **Redirections:** `<` (input), `>` (output), `>>` (append) and `<<` (heredoc).
+* **Quotes:** Single quotes keep text literal, double quotes still allow variable expansion.
+* **Variables:** Expands `$VAR` and `$?` (exit code of the last command).
+* **Syntax errors:** Unclosed quotes and misplaced operators are rejected before anything runs.
 
-## 🚀 Installation
+### Built-in Commands
+
+| Command  | Behavior                                                   |
+|----------|------------------------------------------------------------|
+| `echo`   | Prints its arguments, with support for `-n`                |
+| `cd`     | Changes directory, with support for `~`, `-` and no argument |
+| `pwd`    | Prints the current directory                               |
+| `export` | Sets variables, or lists them in sorted order              |
+| `unset`  | Removes variables                                          |
+| `env`    | Prints the environment                                     |
+| `exit`   | Exits the shell with an optional exit code                 |
+
+### Interactive Mode
+
+* **Line editing and history** through GNU Readline.
+* **Prompt** showing the current directory, with an arrow that turns red when the last command failed.
+* **Signals:**
+    * `Ctrl-C`: Cancels the current line, heredoc or running command.
+    * `Ctrl-D`: Exits the shell.
+    * `Ctrl-\`: Ignored at the prompt, quits a running command.
+
+## Instructions
+
+### Prerequisites
+
+* **OS:** Linux.
+* **Tools:** `cc` and `make`.
+* **Libraries:** GNU Readline.
+    * *Debian/Ubuntu:* `sudo apt-get install libreadline-dev`
+    * *Fedora:* `sudo dnf install readline-devel`
+    * *Arch:* `sudo pacman -S readline`
+
+### Compilation
 
 ```bash
 git clone https://github.com/bhyant/42-Minishell.git
@@ -46,120 +68,64 @@ cd 42-Minishell
 make
 ```
 
-## 📦 Utilisation
+* `make` or `make all`: Compiles the shell.
+* `make clean`: Removes object files.
+* `make fclean`: Removes object files and the executable.
+* `make re`: Recompiles the entire project.
+
+### Execution
 
 ```bash
 ./minishell
 ```
 
-### Exemples
+Minishell is interactive only: it needs a terminal and does not run script files.
+
+### Examples
 
 ```bash
-minishell$ echo "Hello World"
-Hello World
-
-minishell$ ls -la | grep minishell | wc -l
-1
-
-minishell$ cat < input.txt | grep pattern > output.txt
-
-minishell$ export PATH=/usr/bin:/bin
-minishell$ echo $PATH
-/usr/bin:/bin
-
-minishell$ cat << EOF
-> ligne 1
-> ligne 2
-> EOF
-ligne 1
-ligne 2
+cat < input.txt | grep foo | wc -l
+echo "Home is $HOME" > out.txt
+ls /nope
+echo $?
 ```
 
-## 🏗️ Architecture
+### Memory Check
 
-```
-├── includes/
-│   └── minishell.h          # Structures et prototypes
-├── libft/                   # Bibliothèque personnelle
-├── srcs/
-│   ├── minishell.c          # Point d'entrée
-│   ├── built_in/            # Commandes built-in
-│   │   ├── cd.c
-│   │   ├── echo.c
-│   │   ├── env.c
-│   │   ├── exit.c
-│   │   ├── export.c
-│   │   ├── pwd.c
-│   │   └── unset.c
-│   ├── exec/                # Exécution des commandes
-│   │   └── env_utils.c
-│   ├── lexer/               # Tokenisation
-│   │   ├── tokenisation.c
-│   │   ├── tokenisation_utils.c
-│   │   └── token_utils.c
-│   ├── parsing/             # Analyse syntaxique
-│   │   ├── parse_entry.c
-│   │   ├── parse_utils.c
-│   │   └── parsing.c
-│   └── signal/              # Gestion des signaux
-│       └── signal.c
-└── Makefile
+Readline keeps some memory allocated on exit. The included suppression file hides it, so only leaks from this project
+are reported:
+
+```bash
+valgrind --leak-check=full --suppressions=readline.supp ./minishell
 ```
 
-## 🔧 Compilation
+## Technical Architecture
 
-- `make` : compile le projet
-- `make clean` : supprime les fichiers objets
-- `make fclean` : supprime les fichiers objets et l'exécutable
-- `make re` : recompile entièrement le projet
+Each line goes through these steps:
 
-## 📚 Concepts clés
+1. **Syntax check** (`srcs/lexer`): Rejects invalid input early and sets the exit code to `2`.
+2. **Tokenization** (`srcs/parsing`): Splits the line into words, pipes and redirections.
+3. **Expansion and quote removal** (`srcs/parsing`): Replaces variables, then removes the quotes.
+4. **Command building** (`srcs/parsing`): Groups tokens into a linked list of commands, each with its arguments and
+   redirections.
+5. **Execution** (`srcs/exec`): Creates one process per pipeline command and connects them with pipes.
 
-### 1. Validation syntaxique (`parse_entry`)
-Détection précoce des erreurs :
-- Quotes non fermées
-- Pipes mal placés
-- Redirections invalides
+Two design choices worth noting:
 
-### 2. Tokenisation (Lexer)
-Découpage de l'input en tokens :
-- `WORD` : commandes, arguments, fichiers
-- `PIPE` : opérateur `|`
-- `REDIR` : opérateurs `<`, `>`, `<<`, `>>`
+* **Some built-ins run without `fork`.** A child process cannot change its parent's directory or environment, so a
+  single built-in with no redirection, such as `cd` or `export`, runs in the shell process itself.
+* **Heredocs use a pipe, not a temporary file.** The text is written to a pipe, which then becomes the command's
+  standard input.
 
-### 3. Parsing
-Construction de la structure de commandes :
-- Liste chaînée de commandes
-- Tableau d'arguments par commande
-- Liste de redirections
+## Authors
 
-### 4. Exécution
-- Fork/exec pour les commandes externes
-- Pipes entre processus
-- Gestion des descripteurs de fichiers
+* **Taj Bhuiyan** ([@bhyant](https://github.com/bhyant)): Syntax checking, tokenization, expansion, command building,
+  signals, prompt.
+* **Adel Smati** ([@Karten1080](https://github.com/Karten1080)): Execution, pipes, redirections, heredocs, environment,
+  most built-ins.
 
-## 📖 Ressources
+## Resources
 
-- [GNU Bash Manual](https://www.gnu.org/software/bash/manual/)
-- [Advanced Programming in the UNIX Environment](https://stevens.netmeister.org/631/)
-- [Readline Documentation](https://tiswww.case.edu/php/chet/readline/rltop.html)
-
-## 👥 Auteurs
-
-- **tbhuiyan** - [@bhyant](https://github.com/bhyant)
-- **asmati** - [@karten1080](https://github.com/Karten1080)
-
-## 📄 Licence
-
-Ce projet fait partie du cursus de l'école 42.
-
-## 🎯 Status du projet
-
-- [x] Validation syntaxique
-- [x] Tokenisation (Lexer)
-- [ ] Parser (AST/Commandes)
-- [ ] Expansion de variables
-- [ ] Exécution de commandes
-- [ ] Gestion complète des signaux
-- [ ] Commandes built-in
-- [ ] Pipes et redirections
+* [Bash Reference Manual](https://www.gnu.org/software/bash/manual/bash.html) – Reference for the expected behavior.
+* [GNU Readline](https://tiswww.case.edu/php/chet/readline/rltop.html) – Line editing and history.
+* `fork(2)`, `execve(2)`, `pipe(2)`, `dup2(2)`, `waitpid(2)` and `signal(2)` Linux manual pages.
