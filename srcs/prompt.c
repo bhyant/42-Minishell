@@ -47,7 +47,7 @@ char	*get_prompt(t_shell *shell)
 	prompt = ft_strjoin(temp, path);
 	free(temp);
 	free(path);
-	temp = ft_strjoin(prompt, "\001\033[0m\002 🖕$> ");
+	temp = ft_strjoin(prompt, "\001\033[0m\002 $> ");
 	free(prompt);
 	return (temp);
 }
